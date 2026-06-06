@@ -1,38 +1,4 @@
-export type HabitColor = "orange" | "green" | "blue" | "purple" | "pink";
-
-export type Habit = {
-  id: string;
-  name: string;
-  description: string;
-  color: HabitColor;
-  createdAt: string;
-  completions: string[];
-};
-
-export type HabitStats = {
-  completedToday: boolean;
-  currentStreak: number;
-  longestStreak: number;
-};
-
-export type SummaryStats = {
-  completedToday: number;
-  totalHabits: number;
-  totalCompletions: number;
-  weeklyCompletionRate: number;
-  monthlyCompletionRate: number;
-};
-
-export type CalendarDayStatus = "complete" | "partial" | "missed" | "empty";
-
-export type CalendarDay = {
-  dateKey: string;
-  completedCount: number;
-  totalHabits: number;
-  status: CalendarDayStatus;
-};
-
-export function getDateKey(date = new Date()): string {
+export function getDateKey(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -40,10 +6,7 @@ export function getDateKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function calculateHabitStats(
-  habit: Habit,
-  todayKey = getDateKey(),
-): HabitStats {
+export function calculateHabitStats(habit, todayKey = getDateKey()) {
   const completions = new Set(habit.completions);
   const sortedCompletions = [...completions].sort();
 
@@ -54,10 +17,7 @@ export function calculateHabitStats(
   };
 }
 
-export function calculateSummary(
-  habits: Habit[],
-  todayKey = getDateKey(),
-): SummaryStats {
+export function calculateSummary(habits, todayKey = getDateKey()) {
   const totalHabits = habits.length;
   const completedToday = habits.filter((habit) =>
     habit.completions.includes(todayKey),
@@ -76,11 +36,7 @@ export function calculateSummary(
   };
 }
 
-export function buildCalendarDays(
-  habits: Habit[],
-  todayKey = getDateKey(),
-  dayCount = 84,
-): CalendarDay[] {
+export function buildCalendarDays(habits, todayKey = getDateKey(), dayCount = 84) {
   return Array.from({ length: dayCount }, (_, index) => {
     const date = addDays(parseDateKey(todayKey), index - dayCount + 1);
     const dateKey = getDateKey(date);
@@ -97,11 +53,7 @@ export function buildCalendarDays(
   });
 }
 
-function calculateCompletionRate(
-  habits: Habit[],
-  todayKey: string,
-  dayCount: number,
-): number {
+function calculateCompletionRate(habits, todayKey, dayCount) {
   if (habits.length === 0) {
     return 0;
   }
@@ -113,7 +65,7 @@ function calculateCompletionRate(
   return Math.round((completedSlots / possibleSlots) * 100);
 }
 
-function countCurrentStreak(completions: Set<string>, todayKey: string): number {
+function countCurrentStreak(completions, todayKey) {
   let streak = 0;
   let cursor = parseDateKey(todayKey);
 
@@ -125,10 +77,10 @@ function countCurrentStreak(completions: Set<string>, todayKey: string): number 
   return streak;
 }
 
-function countLongestStreak(sortedCompletions: string[]): number {
+function countLongestStreak(sortedCompletions) {
   let longest = 0;
   let current = 0;
-  let previousDate: Date | null = null;
+  let previousDate = null;
 
   for (const dateKey of sortedCompletions) {
     const date = parseDateKey(dateKey);
@@ -143,10 +95,7 @@ function countLongestStreak(sortedCompletions: string[]): number {
   return longest;
 }
 
-function getCalendarStatus(
-  completedCount: number,
-  totalHabits: number,
-): CalendarDayStatus {
+function getCalendarStatus(completedCount, totalHabits) {
   if (totalHabits === 0) {
     return "empty";
   }
@@ -162,13 +111,13 @@ function getCalendarStatus(
   return "partial";
 }
 
-function parseDateKey(dateKey: string): Date {
+function parseDateKey(dateKey) {
   const [year, month, day] = dateKey.split("-").map(Number);
 
   return new Date(year, month - 1, day);
 }
 
-function addDays(date: Date, days: number): Date {
+function addDays(date, days) {
   const nextDate = new Date(date);
   nextDate.setDate(nextDate.getDate() + days);
 

@@ -4,10 +4,9 @@ import {
   calculateHabitStats,
   calculateSummary,
   getDateKey,
-  type Habit,
 } from "./habits";
 
-const habits: Habit[] = [
+const habits = [
   {
     id: "walk",
     name: "Morning walk",

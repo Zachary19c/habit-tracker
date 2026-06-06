@@ -1,27 +1,16 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   buildCalendarDays,
   calculateHabitStats,
   calculateSummary,
   getDateKey,
-  type CalendarDay,
-  type Habit,
-  type HabitColor,
 } from "@/lib/habits";
 
 const STORAGE_KEY = "habit-tracker:habits:v2";
 
-const colorStyles: Record<
-  HabitColor,
-  {
-    chip: string;
-    dot: string;
-    ring: string;
-    soft: string;
-  }
-> = {
+const colorStyles = {
   orange: {
     chip: "bg-orange-100 text-orange-700",
     dot: "bg-orange-500",
@@ -54,13 +43,7 @@ const colorStyles: Record<
   },
 };
 
-type HabitForm = {
-  name: string;
-  description: string;
-  color: HabitColor;
-};
-
-const emptyForm: HabitForm = {
+const emptyForm = {
   name: "",
   description: "",
   color: "orange",
@@ -68,23 +51,30 @@ const emptyForm: HabitForm = {
 
 export default function Home() {
   const todayKey = useMemo(() => getDateKey(), []);
-  const [habits, setHabits] = useState<Habit[]>(() => {
-    if (typeof window === "undefined") {
-      return [];
-    }
-
-    const savedHabits = window.localStorage.getItem(STORAGE_KEY);
-
-    return savedHabits ? (JSON.parse(savedHabits) as Habit[]) : [];
-  });
-  const [form, setForm] = useState<HabitForm>(emptyForm);
-  const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
+  const [habits, setHabits] = useState([]);
+  const [hasLoadedHabits, setHasLoadedHabits] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [editingHabitId, setEditingHabitId] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [calendarPage, setCalendarPage] = useState(0);
 
   useEffect(() => {
+    const savedHabits = window.localStorage.getItem(STORAGE_KEY);
+
+    if (savedHabits) {
+      setHabits(JSON.parse(savedHabits));
+    }
+
+    setHasLoadedHabits(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasLoadedHabits) {
+      return;
+    }
+
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
-  }, [habits]);
+  }, [habits, hasLoadedHabits]);
 
   const summary = calculateSummary(habits, todayKey);
   const calendarEndKey = getRelativeDateKey(todayKey, calendarPage * -84);
@@ -97,7 +87,7 @@ export default function Home() {
   const featuredHabits = habits.slice(0, 4);
   const streakDays = buildCalendarDays(habits, todayKey, 6);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event) {
     event.preventDefault();
 
     const trimmedName = form.name.trim();
@@ -135,7 +125,7 @@ export default function Home() {
     resetForm();
   }
 
-  function startEditing(habit: Habit) {
+  function startEditing(habit) {
     setEditingHabitId(habit.id);
     setForm({
       name: habit.name,
@@ -145,13 +135,13 @@ export default function Home() {
     setIsFormOpen(true);
   }
 
-  function deleteHabit(habitId: string) {
+  function deleteHabit(habitId) {
     setHabits((currentHabits) =>
       currentHabits.filter((habit) => habit.id !== habitId),
     );
   }
 
-  function toggleToday(habitId: string) {
+  function toggleToday(habitId) {
     setHabits((currentHabits) =>
       currentHabits.map((habit) => {
         if (habit.id !== habitId) {
@@ -268,7 +258,7 @@ export default function Home() {
                     onChange={(event) =>
                       setForm((currentForm) => ({
                         ...currentForm,
-                        color: event.target.value as HabitColor,
+                        color: event.target.value,
                       }))
                     }
                     value={form.color}
@@ -377,15 +367,6 @@ function TodayProgressCard({
   todayKey,
   totalCompleted,
   totalHabits,
-}: {
-  completionPercentage: number;
-  habits: Habit[];
-  onDelete: (habitId: string) => void;
-  onEdit: (habit: Habit) => void;
-  onToggle: (habitId: string) => void;
-  todayKey: string;
-  totalCompleted: number;
-  totalHabits: number;
 }) {
   return (
     <section className="rounded-[2rem] border border-slate-100 bg-white p-5 sm:p-6">
@@ -482,7 +463,7 @@ function TodayProgressCard({
   );
 }
 
-function SummaryCard({ summary }: { summary: ReturnType<typeof calculateSummary> }) {
+function SummaryCard({ summary }) {
   return (
     <section className="rounded-[2rem] bg-slate-950 p-5 text-white sm:p-6">
       <p className="text-sm font-bold text-slate-400">Weekly completion</p>
@@ -511,7 +492,7 @@ function SummaryCard({ summary }: { summary: ReturnType<typeof calculateSummary>
   );
 }
 
-function StreakMomentumCard({ days }: { days: CalendarDay[] }) {
+function StreakMomentumCard({ days }) {
   return (
     <section className="rounded-[2rem] border border-slate-100 bg-white p-4 sm:p-5">
       <div className="rounded-[1.5rem] border border-slate-100 bg-white p-3 shadow-[0_18px_38px_rgba(15,23,42,0.10)]">
@@ -548,7 +529,7 @@ function StreakMomentumCard({ days }: { days: CalendarDay[] }) {
   );
 }
 
-function CalendarHeatmap({ days }: { days: CalendarDay[] }) {
+function CalendarHeatmap({ days }) {
   return (
     <div>
       <div className="grid grid-cols-7 gap-2 sm:grid-cols-14 lg:grid-cols-21 xl:grid-cols-28">
@@ -570,13 +551,7 @@ function CalendarHeatmap({ days }: { days: CalendarDay[] }) {
   );
 }
 
-function LegendItem({
-  className,
-  label,
-}: {
-  className: string;
-  label: string;
-}) {
+function LegendItem({ className, label }) {
   return (
     <span className="flex items-center gap-2">
       <span className={`h-3 w-3 rounded-sm ${className}`} />
@@ -585,7 +560,7 @@ function LegendItem({
   );
 }
 
-function getCalendarClasses(day: CalendarDay): string {
+function getCalendarClasses(day) {
   if (day.status === "complete") {
     return "bg-emerald-500";
   }
@@ -601,7 +576,7 @@ function getCalendarClasses(day: CalendarDay): string {
   return "bg-slate-200";
 }
 
-function getStreakDayClasses(day: CalendarDay): string {
+function getStreakDayClasses(day) {
   if (day.status === "complete") {
     return "border-emerald-500 bg-emerald-50 text-emerald-600";
   }
@@ -613,7 +588,7 @@ function getStreakDayClasses(day: CalendarDay): string {
   return "border-slate-200 bg-slate-50 text-slate-300";
 }
 
-function formatWeekday(dateKey: string): string {
+function formatWeekday(dateKey) {
   const [year, month, day] = dateKey.split("-").map(Number);
 
   return new Intl.DateTimeFormat("en", { weekday: "short" }).format(
@@ -621,7 +596,7 @@ function formatWeekday(dateKey: string): string {
   );
 }
 
-function formatShortDate(dateKey?: string): string {
+function formatShortDate(dateKey) {
   if (!dateKey) {
     return "";
   }
@@ -634,7 +609,7 @@ function formatShortDate(dateKey?: string): string {
   }).format(new Date(year, month - 1, day));
 }
 
-function getRelativeDateKey(dateKey: string, days: number): string {
+function getRelativeDateKey(dateKey, days) {
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   date.setDate(date.getDate() + days);
@@ -642,6 +617,6 @@ function getRelativeDateKey(dateKey: string, days: number): string {
   return getDateKey(date);
 }
 
-function createId(): string {
+function createId() {
   return globalThis.crypto?.randomUUID?.() ?? String(Date.now());
 }
